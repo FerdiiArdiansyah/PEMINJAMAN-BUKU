@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Beranda - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">
+            <i class="bi bi-house-fill text-primary me-2"></i>Beranda
+        </h4>
+        <small class="text-muted">Selamat datang, {{ current_user.full_name }}</small>
+    </div>
+    <a href="{{ url_for('user.books') }}" class="btn btn-primary">
+        <i class="bi bi-search me-1"></i>Cari Buku
+    </a>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon-wrapper bg-primary bg-opacity-10">
+                    <i class="bi bi-bookmark-check fs-4 text-primary"></i>
+                </div>
+                <div>
+                    <div class="h3 fw-bold mb-0">{{ active_count }}</div>
+                    <small class="text-muted">Peminjaman Aktif</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon-wrapper bg-warning bg-opacity-10">
+                    <i class="bi bi-hourglass-split fs-4 text-warning"></i>
+                </div>
+                <div>
+                    <div class="h3 fw-bold mb-0">{{ pending_count }}</div>
+                    <small class="text-muted">Menunggu Persetujuan</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <a href="{{ url_for('user.books') }}" class="card border-0 shadow-sm h-100 text-decoration-none">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon-wrapper bg-success bg-opacity-10">
+                    <i class="bi bi-book fs-4 text-success"></i>
+                </div>
+                <div>
+                    <div class="fw-semibold text-dark">Katalog Buku</div>
+                    <small class="text-muted">Telusuri koleksi</small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Recent borrowings -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom">
+        <h6 class="mb-0 fw-semibold"><i class="bi bi-clock-history me-2 text-secondary"></i>Peminjaman Terbaru</h6>
+        <a href="{{ url_for('user.my_borrowings') }}" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
+    </div>
+    <div class="card-body p-0">
+        {% if borrowings %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Buku</th>
+                        <th>Tgl Pinjam</th>
+                        <th>Tgl Kembali</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in borrowings %}
+                    <tr class="{{ 'overdue-row' if b.is_overdue() else '' }}">
+                        <td class="ps-3">
+                            <span class="fw-semibold">{{ b.book.title }}</span><br>
+                            <small class="text-muted">{{ b.book.author }}</small>
+                        </td>
+                        <td><small>{{ b.borrow_date.strftime('%d %b %Y') }}</small></td>
+                        <td>
+                            <small class="{{ 'text-danger fw-semibold' if b.is_overdue() else '' }}">
+                                {{ b.due_date.strftime('%d %b %Y') }}
+                                {% if b.is_overdue() %}<i class="bi bi-exclamation-triangle-fill ms-1"></i>{% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            {% set status_class = {
+                                'pending': 'bg-warning text-dark',
+                                'approved': 'bg-success',
+                                'rejected': 'bg-danger',
+                                'cancelled': 'bg-secondary',
+                                'returned': 'bg-primary'
+                            } %}
+                            <span class="badge {{ status_class.get(b.status, 'bg-secondary') }}">
+                                {{ b.status|upper }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+            <p class="mb-2">Belum ada peminjaman.</p>
+            <a href="{{ url_for('user.books') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-book me-1"></i>Mulai Meminjam
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

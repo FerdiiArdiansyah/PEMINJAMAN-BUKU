@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}Kelola Buku - Admin{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-book text-primary me-2"></i>Kelola Buku</h4>
+    <a href="{{ url_for('admin.add_book') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Tambah Buku
+    </a>
+</div>
+
+<!-- Search -->
+<form method="GET" class="mb-3">
+    <div class="input-group" style="max-width:400px;">
+        <input type="text" name="search" class="form-control" placeholder="Cari judul atau pengarang..."
+               value="{{ search }}">
+        <button class="btn btn-outline-secondary" type="submit">
+            <i class="bi bi-search"></i>
+        </button>
+        {% if search %}
+        <a href="{{ url_for('admin.books') }}" class="btn btn-outline-danger">
+            <i class="bi bi-x"></i>
+        </a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-primary">
+                <tr>
+                    <th>#</th>
+                    <th>Judul</th>
+                    <th>Pengarang</th>
+                    <th>Kategori</th>
+                    <th>ISBN</th>
+                    <th>Stok</th>
+                    <th>Tgl Peminjaman & Pengembalian</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                <tr>
+                    <td class="text-muted small">{{ loop.index }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ book.title }}</div>
+                        {% if book.publisher %}<small class="text-muted">{{ book.publisher }}{% if book.year %}, {{ book.year }}{% endif %}</small>{% endif %}
+                    </td>
+                    <td>{{ book.author }}</td>
+                    <td>
+                        {% if book.category %}
+                        <span class="badge bg-secondary bg-opacity-75">{{ book.category }}</span>
+                        {% else %}<span class="text-muted">-</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">{{ book.isbn or '-' }}</td>
+                    <td>
+                        <span class="badge {% if book.stock == 0 %}bg-danger{% elif book.stock <= 2 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                            {{ book.stock }}/{{ book.total_stock }}
+                        </span>
+                    </td>
+
+                    <!-- Kolom Tgl Peminjaman & Pengembalian -->
+                    <td>
+                        {% if book.id in active_borrowings %}
+                            {% set rows = active_borrowings[book.id] %}
+                            {% set first = rows[0] %}
+                            <div class="small">
+                                <div>
+                                    <i class="bi bi-calendar-check text-primary me-1"></i>
+                                    <span class="text-muted">Pinjam:</span>
+                                    <strong>{{ first.borrow_date.strftime('%d/%m/%Y') }}</strong>
+                                </div>
+                                <div class="{{ 'text-danger fw-semibold' if first.is_overdue() else '' }}">
+                                    <i class="bi bi-calendar-x {% if first.is_overdue() %}text-danger{% else %}text-warning{% endif %} me-1"></i>
+                                    <span class="text-muted">Kembali:</span>
+                                    <strong>{{ first.due_date.strftime('%d/%m/%Y') }}</strong>
+                                    {% if first.is_overdue() %}
+                                    <span class="badge bg-danger ms-1">Terlambat</span>
+                                    {% endif %}
+                                </div>
+                                {% if first.return_date %}
+                                <div class="text-success">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    <span class="text-muted">Dikembalikan:</span>
+                                    <strong>{{ first.return_date.strftime('%d/%m/%Y') }}</strong>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if rows|length > 1 %}
+                            <button type="button" class="btn btn-link btn-sm p-0 mt-1 text-primary"
+                                    data-bs-toggle="modal" data-bs-target="#modalPinjam{{ book.id }}">
+                                <i class="bi bi-list-ul me-1"></i>+{{ rows|length - 1 }} lainnya
+                            </button>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted small"><i class="bi bi-dash"></i> Tidak dipinjam</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('admin.edit_book', book_id=book.id) }}"
+                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('admin.delete_book', book_id=book.id) }}"
+                                  onsubmit="return confirm('Hapus buku &quot;{{ book.title }}&quot;?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        {% if search %}Tidak ada buku yang cocok dengan "{{ search }}".{% else %}Belum ada buku. <a href="{{ url_for('admin.add_book') }}">Tambah sekarang</a>.{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modals: detail semua peminjaman aktif per buku -->
+{% for book in books %}
+{% if book.id in active_borrowings %}
+<div class="modal fade" id="modalPinjam{{ book.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">
+                    <i class="bi bi-calendar2-range text-primary me-2"></i>
+                    Peminjaman Aktif — {{ book.title }}
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">#</th>
+                            <th>Peminjam</th>
+                            <th>Tgl Pinjam</th>
+                            <th>Tgl Harus Kembali</th>
+                            <th>Tgl Dikembalikan</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in active_borrowings[book.id] %}
+                        <tr class="{{ 'table-danger' if b.is_overdue() else '' }}">
+                            <td class="ps-3 text-muted small">{{ loop.index }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ b.borrower.full_name }}</div>
+                                <small class="text-muted">{{ b.borrower.username }}</small>
+                            </td>
+                            <td class="small">
+                                <i class="bi bi-calendar-check text-primary me-1"></i>
+                                {{ b.borrow_date.strftime('%d %b %Y') }}
+                            </td>
+                            <td class="small {{ 'text-danger fw-semibold' if b.is_overdue() else '' }}">
+                                <i class="bi bi-calendar-x {{ 'text-danger' if b.is_overdue() else 'text-warning' }} me-1"></i>
+                                {{ b.due_date.strftime('%d %b %Y') }}
+                                {% if b.is_overdue() %}
+                                <span class="badge bg-danger ms-1">Terlambat</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                {% if b.return_date %}
+                                <i class="bi bi-check-circle text-success me-1"></i>
+                                {{ b.return_date.strftime('%d %b %Y') }}
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set badge = {'pending':'warning', 'approved':'success', 'returned':'info',
+                                                'rejected':'danger', 'cancelled':'secondary'} %}
+                                <span class="badge bg-{{ badge.get(b.status, 'secondary') }}
+                                      {% if b.status == 'pending' %}text-dark{% endif %}">
+                                    {{ b.status|upper }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <a href="{{ url_for('admin.borrowings') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-clipboard-check me-1"></i>Lihat Semua Peminjaman
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}

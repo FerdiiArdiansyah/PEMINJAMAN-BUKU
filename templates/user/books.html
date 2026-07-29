@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% block title %}Katalog Buku - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-book-fill text-primary me-2"></i>Katalog Buku</h4>
+    <button class="btn btn-success d-none" id="borrowSelectedBtn" onclick="borrowSelected()">
+        <i class="bi bi-basket-fill me-1"></i>Pinjam Dipilih
+        <span class="badge bg-white text-success ms-1" id="selectedCount">0</span>
+    </button>
+</div>
+
+<!-- Search & Filter -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-muted">CARI BUKU</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Judul atau pengarang..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted">KATEGORI</label>
+                <select name="category" class="form-select">
+                    <option value="">Semua Kategori</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {{ 'selected' if cat == selected_category else '' }}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                {% if search or selected_category %}
+                <a href="{{ url_for('user.books') }}" class="btn btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Info multi-select -->
+<div class="alert alert-light border d-flex align-items-center gap-2 mb-3 py-2">
+    <i class="bi bi-hand-index-fill text-primary"></i>
+    <small>Klik tombol <strong>Pilih</strong> pada buku untuk memilih beberapa buku sekaligus, lalu klik <strong>Pinjam Dipilih</strong>.</small>
+</div>
+
+{% if search or selected_category %}
+<p class="text-muted small mb-3">
+    Menampilkan <strong>{{ books|length }}</strong> buku
+    {% if search %}untuk "<em>{{ search }}</em>"{% endif %}
+    {% if selected_category %}dalam kategori "<em>{{ selected_category }}</em>"{% endif %}
+</p>
+{% endif %}
+
+<!-- Book Grid -->
+{% if books %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4">
+    {% for book in books %}
+    <div class="col">
+        <div class="card book-card border-0 shadow-sm h-100" id="card-{{ book.id }}">
+            {% set cat_colors = {
+                'Teknologi':  'linear-gradient(145deg,#0ea5e9,#6366f1)',
+                'Matematika': 'linear-gradient(145deg,#8b5cf6,#a855f7)',
+                'Keamanan':   'linear-gradient(145deg,#ef4444,#b91c1c)',
+                'Sains':      'linear-gradient(145deg,#10b981,#059669)',
+                'Ekonomi':    'linear-gradient(145deg,#f59e0b,#d97706)',
+                'Manajemen':  'linear-gradient(145deg,#3b82f6,#1d4ed8)',
+                'Sastra':     'linear-gradient(145deg,#ec4899,#be185d)',
+                'Sejarah':    'linear-gradient(145deg,#78716c,#44403c)',
+                'Hukum':      'linear-gradient(145deg,#64748b,#334155)',
+                'Kesehatan':  'linear-gradient(145deg,#06b6d4,#0284c7)',
+            } %}
+            {% set bg = cat_colors.get(book.category, 'linear-gradient(145deg,#6366f1,#4f46e5)') %}
+
+            <div class="book-cover-placeholder position-relative" style="background:{{ bg }};height:180px;">
+                {% if book.cover_image %}
+                <img src="{{ url_for('static', filename='uploads/covers/' ~ book.cover_image) }}"
+                     alt="{{ book.title }}"
+                     style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:.75rem .75rem 0 0;">
+                {% else %}
+                <div class="cover-title">{{ book.title }}</div>
+                <div class="cover-author">{{ book.author }}</div>
+                <i class="bi bi-book-fill cover-icon"></i>
+                {% endif %}
+                <!-- Checkbox overlay -->
+                {% if book.stock > 0 %}
+                <div class="position-absolute top-0 start-0 p-2" style="z-index:2;">
+                    <input class="form-check-input book-checkbox shadow" type="checkbox"
+                           value="{{ book.id }}" id="chk-{{ book.id }}"
+                           onchange="updateSelection()"
+                           style="width:1.3rem;height:1.3rem;cursor:pointer;background-color:rgba(255,255,255,.9);">
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title fw-semibold mb-1 lh-sm">{{ book.title }}</h6>
+                <p class="text-muted small mb-2">{{ book.author }}</p>
+
+                {% if book.category %}
+                <span class="badge bg-primary bg-opacity-10 text-primary mb-2" style="width:fit-content;">
+                    {{ book.category }}
+                </span>
+                {% endif %}
+
+                <div class="mt-auto">
+                    {% if book.stock > 0 %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small class="text-success fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Tersedia ({{ book.stock }})
+                        </small>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <a href="{{ url_for('user.borrow_book', book_id=book.id) }}"
+                           class="btn btn-primary btn-sm flex-fill">
+                            <i class="bi bi-bookmark-plus me-1"></i>Pinjam
+                        </a>
+                        <button type="button"
+                                class="btn btn-outline-success btn-sm select-btn"
+                                id="selbtn-{{ book.id }}"
+                                onclick="toggleSelect({{ book.id }})"
+                                title="Pilih untuk pinjam bersama buku lain">
+                            <i class="bi bi-plus-circle"></i> Pilih
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small class="text-danger fw-semibold">
+                            <i class="bi bi-x-circle me-1"></i>Tidak Tersedia
+                        </small>
+                    </div>
+                    <button class="btn btn-secondary btn-sm w-100" disabled>
+                        <i class="bi bi-slash-circle me-1"></i>Habis
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% if book.publisher or book.year %}
+            <div class="card-footer bg-transparent border-top-0 pt-0 pb-2 px-3">
+                <small class="text-muted">
+                    {% if book.publisher %}{{ book.publisher }}{% endif %}
+                    {% if book.year %} · {{ book.year }}{% endif %}
+                </small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-search fs-1 text-muted opacity-50 d-block mb-3"></i>
+    <h5 class="text-muted">Buku tidak ditemukan</h5>
+    <p class="text-muted">Coba kata kunci atau kategori lain.</p>
+    <a href="{{ url_for('user.books') }}" class="btn btn-outline-primary">Reset Pencarian</a>
+</div>
+{% endif %}
+
+<!-- Floating cart bar -->
+<div class="position-fixed bottom-0 start-0 end-0 d-none" id="floatingCart"
+     style="z-index:1050; padding:0 1rem 1rem;">
+    <div class="container">
+        <div class="card border-0 shadow-lg bg-success text-white">
+            <div class="card-body py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-basket-fill me-2 fs-5"></i>
+                    <strong><span id="cartCount">0</span> buku dipilih</strong>
+                    <span class="ms-2 small opacity-75" id="cartTitles"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-light" onclick="clearSelection()">
+                        <i class="bi bi-x-lg me-1"></i>Batal Semua
+                    </button>
+                    <button class="btn btn-sm btn-light text-success fw-semibold" onclick="borrowSelected()">
+                        <i class="bi bi-arrow-right-circle-fill me-1"></i>Pinjam Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+let selectedIds = new Set();
+
+function toggleSelect(bookId) {
+    const chk = document.getElementById('chk-' + bookId);
+    chk.checked = !chk.checked;
+    updateSelection();
+}
+
+function updateSelection() {
+    selectedIds.clear();
+    document.querySelectorAll('.book-checkbox:checked').forEach(chk => {
+        selectedIds.add(parseInt(chk.value));
+    });
+
+    const count = selectedIds.size;
+    const btn = document.getElementById('borrowSelectedBtn');
+    const floatingCart = document.getElementById('floatingCart');
+    const cartCount = document.getElementById('cartCount');
+    const cartTitles = document.getElementById('cartTitles');
+    document.getElementById('selectedCount').textContent = count;
+
+    // Update select buttons
+    document.querySelectorAll('.book-checkbox').forEach(chk => {
+        const id = parseInt(chk.value);
+        const card = document.getElementById('card-' + id);
+        const selBtn = document.getElementById('selbtn-' + id);
+        if (chk.checked) {
+            card.classList.add('border', 'border-success', 'border-2');
+            if (selBtn) { selBtn.classList.replace('btn-outline-success','btn-success'); selBtn.innerHTML='<i class="bi bi-check-circle-fill"></i> Dipilih'; }
+        } else {
+            card.classList.remove('border', 'border-success', 'border-2');
+            if (selBtn) { selBtn.classList.replace('btn-success','btn-outline-success'); selBtn.innerHTML='<i class="bi bi-plus-circle"></i> Pilih'; }
+        }
+    });
+
+    if (count > 0) {
+        btn.classList.remove('d-none');
+        floatingCart.classList.remove('d-none');
+        cartCount.textContent = count;
+        // Show first 2 titles
+        const titles = Array.from(document.querySelectorAll('.book-checkbox:checked'))
+            .map(chk => chk.closest('.col').querySelector('.card-title').textContent.trim())
+            .slice(0, 2);
+        cartTitles.textContent = titles.join(', ') + (count > 2 ? ` +${count-2} lainnya` : '');
+    } else {
+        btn.classList.add('d-none');
+        floatingCart.classList.add('d-none');
+    }
+}
+
+function clearSelection() {
+    document.querySelectorAll('.book-checkbox:checked').forEach(chk => { chk.checked = false; });
+    updateSelection();
+}
+
+function borrowSelected() {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).join(',');
+    window.location.href = '{{ url_for("user.borrow_batch") }}?ids=' + ids;
+}
+</script>
+{% endblock %}
+{% endblock %}

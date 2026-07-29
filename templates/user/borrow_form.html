@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Ajukan Peminjaman - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('user.books') }}" class="btn btn-sm btn-outline-secondary mb-3">
+        <i class="bi bi-arrow-left me-1"></i>Kembali ke Katalog
+    </a>
+    <h4 class="fw-bold mb-0"><i class="bi bi-bookmark-plus-fill text-primary me-2"></i>Ajukan Peminjaman</h4>
+</div>
+
+<div class="row g-4">
+    <!-- Book Info -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            {% set cat_colors = {
+                'Teknologi':  'linear-gradient(145deg,#0ea5e9,#6366f1)',
+                'Matematika': 'linear-gradient(145deg,#8b5cf6,#a855f7)',
+                'Keamanan':   'linear-gradient(145deg,#ef4444,#b91c1c)',
+                'Sains':      'linear-gradient(145deg,#10b981,#059669)',
+                'Ekonomi':    'linear-gradient(145deg,#f59e0b,#d97706)',
+                'Manajemen':  'linear-gradient(145deg,#3b82f6,#1d4ed8)',
+                'Sastra':     'linear-gradient(145deg,#ec4899,#be185d)',
+            } %}
+            {% set bg = cat_colors.get(book.category, 'linear-gradient(145deg,#6366f1,#4f46e5)') %}
+            <div class="book-cover-placeholder position-relative" style="background:{{ bg }};height:220px;border-radius:.75rem .75rem 0 0;">
+                {% if book.cover_image %}
+                <img src="{{ url_for('static', filename='uploads/covers/' ~ book.cover_image) }}"
+                     alt="{{ book.title }}"
+                     style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:.75rem .75rem 0 0;">
+                {% else %}
+                <div class="cover-title" style="font-size:1rem;">{{ book.title }}</div>
+                <div class="cover-author">{{ book.author }}</div>
+                <i class="bi bi-book-fill cover-icon"></i>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <h5 class="fw-bold">{{ book.title }}</h5>
+                <p class="text-muted mb-1"><i class="bi bi-person me-1"></i>{{ book.author }}</p>
+                {% if book.publisher %}<p class="text-muted small mb-1"><i class="bi bi-building me-1"></i>{{ book.publisher }}{% if book.year %}, {{ book.year }}{% endif %}</p>{% endif %}
+                {% if book.isbn %}<p class="text-muted small mb-1"><i class="bi bi-upc me-1"></i>ISBN: {{ book.isbn }}</p>{% endif %}
+                {% if book.category %}
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ book.category }}</span>
+                {% endif %}
+                <hr>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-boxes text-success"></i>
+                    <span class="text-success fw-semibold">{{ book.stock }} eksemplar tersedia</span>
+                </div>
+                {% if book.description %}
+                <p class="small text-muted mt-2 mb-0">{{ book.description }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Borrow Form -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="mb-0 fw-semibold"><i class="bi bi-calendar-event me-2 text-secondary"></i>Detail Peminjaman</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info border-0 mb-4">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    Pengajuan akan diproses oleh admin. Maksimal durasi peminjaman adalah <strong>30 hari</strong>.
+                </div>
+
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-4">
+                        {{ form.due_date.label(class="form-label fw-semibold") }}
+                        {{ form.due_date(class="form-control" + (" is-invalid" if form.due_date.errors else "")) }}
+                        {% for err in form.due_date.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                        <div class="form-text text-muted">
+                            Pilih tanggal antara besok hingga maksimal 30 hari ke depan.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        {{ form.notes.label(class="form-label fw-semibold") }}
+                        {{ form.notes(class="form-control" + (" is-invalid" if form.notes.errors else ""),
+                                      rows=3, placeholder="Catatan tambahan (opsional)") }}
+                        {% for err in form.notes.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        {{ form.submit(class="btn btn-primary px-4") }}
+                        <a href="{{ url_for('user.books') }}" class="btn btn-outline-secondary">Batal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

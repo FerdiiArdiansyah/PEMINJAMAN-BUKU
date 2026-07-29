@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Profil Saya - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-person-circle text-primary me-2"></i>Profil Saya</h4>
+    <small class="text-muted">Kelola informasi akun Anda</small>
+</div>
+
+<div class="row g-4">
+    <!-- Profile sidebar -->
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm text-center p-4">
+            <div class="mx-auto mb-3 rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
+                 style="width:80px;height:80px;">
+                <i class="bi bi-person-fill fs-1 text-primary"></i>
+            </div>
+            <h6 class="fw-bold mb-1">{{ current_user.full_name }}</h6>
+            <span class="badge bg-primary mb-2">{{ current_user.role|upper }}</span>
+            <p class="text-muted small mb-1"><i class="bi bi-at me-1"></i>{{ current_user.username }}</p>
+            <p class="text-muted small mb-0"><i class="bi bi-envelope me-1"></i>{{ current_user.email }}</p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="col-lg-9">
+        <ul class="nav nav-tabs mb-0 border-bottom" id="profileTabs">
+            <li class="nav-item">
+                <button class="nav-link {{ 'active' if active_tab == 'profile' else '' }}"
+                        data-bs-toggle="tab" data-bs-target="#tabProfile">
+                    <i class="bi bi-person-gear me-1"></i>Edit Profil
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link {{ 'active' if active_tab == 'password' else '' }}"
+                        data-bs-toggle="tab" data-bs-target="#tabPassword">
+                    <i class="bi bi-key me-1"></i>Ubah Password
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Profile Tab -->
+            <div class="tab-pane fade {{ 'show active' if active_tab == 'profile' else '' }}"
+                 id="tabProfile">
+                <div class="card border-0 shadow-sm border-top-0" style="border-radius:0 0 .75rem .75rem;">
+                    <div class="card-body p-4">
+                        <form method="POST" action="{{ url_for('user.profile') }}" novalidate>
+                            {{ form.hidden_tag() }}
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    {{ form.full_name.label(class="form-label fw-semibold") }}
+                                    {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+                                    {% for err in form.full_name.errors %}
+                                    <div class="invalid-feedback">{{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.email.label(class="form-label fw-semibold") }}
+                                    {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+                                    {% for err in form.email.errors %}
+                                    <div class="invalid-feedback">{{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.phone.label(class="form-label fw-semibold") }}
+                                    {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""),
+                                                  placeholder="Contoh: 08123456789") }}
+                                    {% for err in form.phone.errors %}
+                                    <div class="invalid-feedback">{{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    {{ form.address.label(class="form-label fw-semibold") }}
+                                    {{ form.address(class="form-control" + (" is-invalid" if form.address.errors else ""),
+                                                    rows=3, placeholder="Alamat lengkap") }}
+                                    {% for err in form.address.errors %}
+                                    <div class="invalid-feedback">{{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                {{ form.submit(class="btn btn-primary px-4") }}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Password Tab -->
+            <div class="tab-pane fade {{ 'show active' if active_tab == 'password' else '' }}"
+                 id="tabPassword">
+                <div class="card border-0 shadow-sm border-top-0" style="border-radius:0 0 .75rem .75rem;">
+                    <div class="card-body p-4">
+                        <div class="alert alert-warning border-0 mb-4">
+                            <i class="bi bi-shield-lock-fill me-2"></i>
+                            Password harus minimal 8 karakter dan mengandung huruf kapital, huruf kecil, dan angka.
+                        </div>
+                        <form method="POST" action="{{ url_for('user.change_password') }}" novalidate>
+                            {{ password_form.hidden_tag() }}
+
+                            <div class="mb-3">
+                                {{ password_form.current_password.label(class="form-label fw-semibold") }}
+                                <div class="input-group">
+                                    {{ password_form.current_password(class="form-control" + (" is-invalid" if password_form.current_password.errors else ""),
+                                                                       id="curPwd", autocomplete="current-password") }}
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword('curPwd', this)">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                {% for err in password_form.current_password.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mb-3">
+                                {{ password_form.new_password.label(class="form-label fw-semibold") }}
+                                <div class="input-group">
+                                    {{ password_form.new_password(class="form-control" + (" is-invalid" if password_form.new_password.errors else ""),
+                                                                   id="newPwd", autocomplete="new-password") }}
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword('newPwd', this)">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                {% for err in password_form.new_password.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mb-4">
+                                {{ password_form.confirm_password.label(class="form-label fw-semibold") }}
+                                <div class="input-group">
+                                    {{ password_form.confirm_password(class="form-control" + (" is-invalid" if password_form.confirm_password.errors else ""),
+                                                                       id="confPwd", autocomplete="new-password") }}
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword('confPwd', this)">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                {% for err in password_form.confirm_password.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                                {% endfor %}
+                            </div>
+
+                            {{ password_form.submit(class="btn btn-warning px-4") }}
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

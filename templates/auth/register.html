@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Daftar Akun - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Buat Akun Baru</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.username.label(class="form-label fw-semibold") }}
+                            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""),
+                                             placeholder="contoh: john_doe") }}
+                            {% for err in form.username.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                            <div class="form-text">Huruf, angka, underscore. 3-80 karakter.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.email.label(class="form-label fw-semibold") }}
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+                                          placeholder="email@contoh.com") }}
+                            {% for err in form.email.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-12">
+                            {{ form.full_name.label(class="form-label fw-semibold") }}
+                            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""),
+                                              placeholder="Nama lengkap Anda") }}
+                            {% for err in form.full_name.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.phone.label(class="form-label fw-semibold") }}
+                            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""),
+                                          placeholder="08xxxxxxxxxx") }}
+                            {% for err in form.phone.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.address.label(class="form-label fw-semibold") }}
+                            {{ form.address(class="form-control" + (" is-invalid" if form.address.errors else ""),
+                                            rows="2", placeholder="Alamat (opsional)") }}
+                            {% for err in form.address.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.password.label(class="form-label fw-semibold") }}
+                            <div class="input-group">
+                                {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                                                  placeholder="Min. 8 karakter", id="pwd1") }}
+                                <button class="btn btn-outline-secondary" type="button"
+                                        onclick="togglePassword('pwd1', this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            {% for err in form.password.errors %}
+                            <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                            <div class="form-text">Huruf besar, kecil, dan angka.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.confirm_password.label(class="form-label fw-semibold") }}
+                            <div class="input-group">
+                                {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""),
+                                                          placeholder="Ulangi password", id="pwd2") }}
+                                <button class="btn btn-outline-secondary" type="button"
+                                        onclick="togglePassword('pwd2', this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            {% for err in form.confirm_password.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                    </div>
+                </form>
+
+                <hr>
+                <div class="text-center small">
+                    Sudah punya akun? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Login di sini</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

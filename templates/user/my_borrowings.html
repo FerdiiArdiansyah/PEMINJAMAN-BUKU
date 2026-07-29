@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Peminjaman Saya - Perpustakaan Digital{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-list-check text-primary me-2"></i>Peminjaman Saya
+    </h4>
+    <a href="{{ url_for('user.books') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Pinjam Buku Baru
+    </a>
+</div>
+
+{% if borrowings %}
+<!-- Status filter tabs -->
+<ul class="nav nav-pills mb-3 gap-1" id="statusTabs">
+    <li class="nav-item">
+        <button class="nav-link active" data-filter="all">Semua ({{ borrowings|length }})</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-filter="pending">
+            Pending
+            <span class="badge bg-warning text-dark ms-1">{{ borrowings|selectattr('status','eq','pending')|list|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-filter="approved">
+            Aktif
+            <span class="badge bg-success ms-1">{{ borrowings|selectattr('status','eq','approved')|list|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-filter="return_requested">
+            Menunggu Konfirmasi Kembali
+            <span class="badge bg-info ms-1">{{ borrowings|selectattr('status','eq','return_requested')|list|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-filter="returned">Dikembalikan</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-filter="rejected">Ditolak</button>
+    </li>
+</ul>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="borrowingTable">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-3">#</th>
+                    <th>Buku</th>
+                    <th>Tgl Pinjam</th>
+                    <th>Tgl Kembali</th>
+                    <th>Status</th>
+                    <th>Catatan</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in borrowings %}
+                <tr data-status="{{ b.status }}"
+                    class="{{ 'overdue-row' if b.is_overdue() else '' }}">
+                    <td class="ps-3 text-muted small">{{ loop.index }}</td>
+                    <td>
+                        <span class="fw-semibold">{{ b.book.title }}</span><br>
+                        <small class="text-muted">{{ b.book.author }}</small>
+                    </td>
+                    <td><small>{{ b.borrow_date.strftime('%d %b %Y') }}</small></td>
+                    <td>
+                        <small class="{{ 'text-danger fw-semibold' if b.is_overdue() else '' }}">
+                            {{ b.due_date.strftime('%d %b %Y') }}
+                            {% if b.is_overdue() %}
+                            <br><span class="badge bg-danger">TERLAMBAT</span>
+                            {% endif %}
+                            {% if b.return_date %}
+                            <br><small class="text-muted">Kembali: {{ b.return_date.strftime('%d %b %Y') }}</small>
+                            {% endif %}
+                        </small>
+                    </td>
+                    <td>
+                        {% set sc = {
+                            'pending': 'bg-warning text-dark',
+                            'approved': 'bg-success',
+                            'rejected': 'bg-danger',
+                            'cancelled': 'bg-secondary',
+                            'returned': 'bg-primary',
+                            'return_requested': 'bg-info text-dark'
+                        } %}
+                        <span class="badge {{ sc.get(b.status, 'bg-secondary') }}">
+                            {{ b.status|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        <small class="text-muted">
+                            {% if b.admin_notes %}
+                            <i class="bi bi-chat-left-text me-1 text-info"></i>{{ b.admin_notes }}
+                            {% elif b.notes %}
+                            {{ b.notes[:50] }}{% if b.notes|length > 50 %}...{% endif %}
+                            {% else %}-{% endif %}
+                        </small>
+                    </td>
+                    <td class="text-center">
+                        {% if b.status == 'pending' %}
+                        <form method="POST"
+                              action="{{ url_for('user.cancel_borrowing', borrowing_id=b.id) }}"
+                              onsubmit="return confirm('Batalkan peminjaman ini?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-x-circle me-1"></i>Batal
+                            </button>
+                        </form>
+                        {% elif b.status == 'approved' %}
+                        <form method="POST"
+                              action="{{ url_for('user.request_return', borrowing_id=b.id) }}"
+                              onsubmit="return confirm('Ajukan pengembalian buku ini? Pastikan buku sudah siap dikembalikan ke perpustakaan.')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-warning btn-sm">
+                                <i class="bi bi-arrow-return-left me-1"></i>Kembalikan
+                            </button>
+                        </form>
+                        {% elif b.status == 'return_requested' %}
+                        <span class="badge bg-info text-dark">
+                            <i class="bi bi-hourglass-split me-1"></i>Menunggu Konfirmasi
+                        </span>
+                        {% else %}
+                        <span class="text-muted small">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-3 opacity-25"></i>
+        <h5>Belum Ada Peminjaman</h5>
+        <p class="mb-3">Anda belum pernah meminjam buku.</p>
+        <a href="{{ url_for('user.books') }}" class="btn btn-primary">
+            <i class="bi bi-book me-1"></i>Lihat Katalog Buku
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.querySelectorAll('#statusTabs .nav-link').forEach(btn => {
+    btn.addEventListener('click', function () {
+        document.querySelectorAll('#statusTabs .nav-link').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const filter = this.dataset.filter;
+        document.querySelectorAll('#borrowingTable tbody tr').forEach(row => {
+            row.style.display = (filter === 'all' || row.dataset.status === filter) ? '' : 'none';
+        });
+    });
+});
+</script>
+{% endblock %}

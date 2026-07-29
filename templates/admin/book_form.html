@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - Admin{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-book me-2"></i>{{ title }}</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" novalidate enctype="multipart/form-data">
+                    {{ form.hidden_tag() }}
+
+                    <div class="row g-3">
+                        <!-- Sampul Buku -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Sampul Buku</label>
+                            <div class="d-flex align-items-start gap-4">
+                                <!-- Preview -->
+                                <div id="coverPreviewWrap"
+                                     class="rounded border d-flex align-items-center justify-content-center bg-light flex-shrink-0"
+                                     style="width:110px;height:150px;overflow:hidden;">
+                                    {% if book and book.cover_image %}
+                                    <img id="coverPreview"
+                                         src="{{ url_for('static', filename='uploads/covers/' ~ book.cover_image) }}"
+                                         style="width:100%;height:100%;object-fit:cover;"
+                                         alt="Sampul">
+                                    {% else %}
+                                    <i class="bi bi-image text-muted" style="font-size:2.5rem;" id="coverIcon"></i>
+                                    <img id="coverPreview" src="" style="width:100%;height:100%;object-fit:cover;display:none;" alt="Preview">
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    {{ form.cover_image(class="form-control" + (" is-invalid" if form.cover_image.errors else ""),
+                                                        accept=".jpg,.jpeg,.png,.webp",
+                                                        onchange="previewCover(this)") }}
+                                    {% for err in form.cover_image.errors %}
+                                    <div class="invalid-feedback">{{ err }}</div>
+                                    {% endfor %}
+                                    <div class="form-text">
+                                        Format: JPG, PNG, WEBP · Maks. 2 MB
+                                        {% if book and book.cover_image %}<br><span class="text-success"><i class="bi bi-check-circle me-1"></i>Sudah ada sampul. Upload baru untuk mengganti.</span>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            {{ form.title.label(class="form-label fw-semibold") }}
+                            {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""),
+                                          placeholder="Judul lengkap buku") }}
+                            {% for err in form.title.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.author.label(class="form-label fw-semibold") }}
+                            {{ form.author(class="form-control" + (" is-invalid" if form.author.errors else ""),
+                                           placeholder="Nama pengarang") }}
+                            {% for err in form.author.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.isbn.label(class="form-label fw-semibold") }}
+                            {{ form.isbn(class="form-control" + (" is-invalid" if form.isbn.errors else ""),
+                                         placeholder="ISBN (opsional)") }}
+                            {% for err in form.isbn.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.publisher.label(class="form-label fw-semibold") }}
+                            {{ form.publisher(class="form-control", placeholder="Nama penerbit") }}
+                        </div>
+
+                        <div class="col-md-3">
+                            {{ form.year.label(class="form-label fw-semibold") }}
+                            {{ form.year(class="form-control" + (" is-invalid" if form.year.errors else ""),
+                                         placeholder="2024") }}
+                            {% for err in form.year.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            {{ form.total_stock.label(class="form-label fw-semibold") }}
+                            {{ form.total_stock(class="form-control" + (" is-invalid" if form.total_stock.errors else ""),
+                                                min="1") }}
+                            {% for err in form.total_stock.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-12">
+                            {{ form.category.label(class="form-label fw-semibold") }}
+                            {{ form.category(class="form-control", placeholder="mis: Teknologi, Sastra, Sains") }}
+                        </div>
+
+                        <div class="col-12">
+                            {{ form.description.label(class="form-label fw-semibold") }}
+                            {{ form.description(class="form-control", rows="4",
+                                                placeholder="Deskripsi singkat buku (opsional)") }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('admin.books') }}" class="btn btn-secondary">Batal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function previewCover(input) {
+    const icon = document.getElementById('coverIcon');
+    const preview = document.getElementById('coverPreview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            if (icon) icon.style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

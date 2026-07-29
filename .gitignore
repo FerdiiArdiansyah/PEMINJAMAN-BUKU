@@ -1,0 +1,33 @@
+# ── Sensitive / Secret ───────────────────────────────────────────────────────
+# SECRET_KEY, admin password, DB URL — NEVER commit
+.env
+
+# ── Database ─────────────────────────────────────────────────────────────────
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Uploaded files (user content) ────────────────────────────────────────────
+static/uploads/
+
+# ── Python cache ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# ── Virtual environment ───────────────────────────────────────────────────────
+venv/
+env/
+.venv/
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── OS / Editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
